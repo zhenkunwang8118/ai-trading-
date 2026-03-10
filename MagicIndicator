@@ -1,0 +1,9 @@
+def calculateStreaks(prices, lookBack = 4):
+    streaks = [0] * len(prices)
+    for i in range(lookBack, len(prices)):
+        comp = prices[i] >= prices[i-lookBack]
+        streaks[i] = streaks[i-1]
+        if (streaks[i-1] > 0) ^ comp:
+            streaks[i] = 0
+        streaks[i] += (1 if comp else -1)
+    return streaks

@@ -1,0 +1,67 @@
+from MACD import calculateMACD
+from RSI import calculateRSI
+from KDJ import calculateKDJ
+from Bollinger import calculateBollingerBands
+from MagicIndicator import calculateStreaks
+
+def scoreKDJ(low, high, prices, lowThreshold = 20, highThreshold = 80):
+    rsv, K, D, J = calculateKDJ(low, high, prices)
+    scores = [0] * len(prices)
+    for i in range(1, len(prices)):
+        if K[i] > D[i] and (K[i] < lowThreshold or J[i] < 0):
+            scores[i] = 1
+        elif K[i] < D[i] and (K[i] > highThreshold or J[i] > 100):
+            scores[i] = -1
+    return scores
+
+def scoreRSI(prices, lowThreshold = 30, highThreshold = 70):
+    scores = [0] * len(prices)
+    _, _, rsi = calculateRSI(prices)
+    for i in range(len(prices)):
+        scores[i] = (50 - rsi[i]) / ((highThreshold - lowThreshold) / 2)
+    return scores
+
+def scoreMACD(prices):
+    _, _, macd, signalLine, histogram = calculateMACD(prices)
+    scores = [0] * len(prices)
+    for i in range(1, len(prices)):
+        if macd[i] > signalLine[i]:
+            scores[i] = 1
+        elif macd[i] < signalLine[i]:
+            scores[i] = -1
+    return scores
+
+def scoreBollinger(prices):
+    scores = [0] * len(prices)
+    lower, upper, middle = calculateBollingerBands(prices)
+    for i in range(len(prices)):
+        if prices[i] > upper[i]:
+            scores[i] = -1
+        elif prices[i] < lower[i]:
+            scores[i] = 1
+    return scores
+
+def scoreMagic(prices):
+    streaks = calculateStreaks(prices)
+    scores = [0] * len(prices)
+    for i in range(len(prices)):
+        if streaks[i] >= 9:
+            scores[i] = - streaks[i] / 9
+        elif streaks[i] <= -9:
+            scores[i] = - streaks[i] / 9
+    return scores
+
+def getTotalScores(low, high, prices, weightMACD = 1, weightRSI = 1, weightKDJ = 1, weightBollinger = 1, weightMagic = 1):
+    scoresKDJ = scoreKDJ(low, high, prices)
+    scoresRSI = scoreRSI(prices)
+    scoresMACD = scoreMACD(prices)
+    scoresBollinger = scoreBollinger(prices)
+    scoresMagic = scoreMagic(prices)
+    totalScores = [0] * len(prices)
+    for i in range(len(prices)):
+        totalScores[i] = (weightKDJ * scoresKDJ[i] 
+                        + weightRSI * scoresRSI[i]
+                        + weightMACD * scoresMACD[i] 
+                        + weightBollinger * scoresBollinger[i]
+                        + weightMagic * scoresMagic[i] )
+    return totalScores

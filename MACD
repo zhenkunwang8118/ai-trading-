@@ -1,0 +1,19 @@
+def EMA(period, prices):
+    avgList = []
+    curAvg = None
+    for price in prices:
+        if curAvg == None:
+            curAvg = price
+        else:
+            curAvg = 2/(period+1) * price + (period-1)/(period+1) * curAvg
+        avgList.append(curAvg)
+    return avgList
+
+def calculateMACD(prices, fast = 12, slow = 26, signal = 9):
+    fastEMA = EMA(fast, prices)
+    slowEMA = EMA(slow, prices)
+
+    macd = [f-s for f,s in zip(fastEMA, slowEMA)]
+    signalLine = EMA(signal, macd)
+    histogram = [m-s for m,s in zip(macd, signalLine)]
+    return fastEMA, slowEMA, macd, signalLine, histogram

@@ -1,0 +1,116 @@
+import csv
+import random
+import matplotlib.pyplot as plt
+import yfinance as yf
+
+df = yf.download("TSLA", period = "1mo", interval = "5m")
+
+a = df["Close"].iloc[:, 0].tolist()
+n = len(a)
+curMin, curMax = a[0], a[0]
+incStartIndex, decStartIndex = 0, 0
+incEndIndex, decEndIndex = 0, 0
+
+increasingRanges = [ ]
+decreasingRanges = [ ]
+
+
+found = False
+
+lastIncreasing = False
+threshold = 5
+#Find first increase or decrease
+breakIndex = 0
+for i in range(n):
+    x = a[i] 
+    if x < curMin:
+        curMin = x
+        incStartIndex = i
+    elif x > curMax:
+        curMax = x
+        decStartIndex = i
+    if x - curMin >= threshold:
+        lastIncreasing = True
+        incEndIndex = i
+        breakIndex = i
+        break
+    elif x - curMax <= -threshold:
+        lastIncreasing = False
+        decEndIndex = i
+        breakIndex = i
+        break
+print(lastIncreasing)
+
+for i in range(breakIndex, n):
+    x = a[i]
+    if lastIncreasing:
+        if x > curMax:
+            curMax = x
+            incEndIndex = i
+            decStartIndex = i
+        elif x - curMax <= -threshold:
+            increasingRanges.append((incStartIndex, incEndIndex))
+            lastIncreasing = False
+            curMin = x
+
+    else:
+        if x < curMin:
+            curMin = x
+            decEndIndex = i
+            incStartIndex = i
+        elif x - curMin >= threshold:
+            decreasingRanges.append((decStartIndex, decEndIndex))
+            lastIncreasing = True
+            curMax = x
+if lastIncreasing:
+    if a[-1] - curMin >= threshold:
+        increasingRanges.append((incStartIndex, n - 1))
+else:
+    if a[-1] - curMax <= -threshold:
+        decreasingRanges.append((decStartIndex, n - 1))
+sum = 0
+increasingRanges.sort()
+decreasingRanges.sort()
+ind = 0
+while ind < len(increasingRanges):
+    start, end = increasingRanges[ind]
+    if start == None or end == None or start >= end:
+        increasingRanges.pop(ind)
+        continue
+    if ind > 0:
+        lastStart, lastEnd = increasingRanges[ind - 1]
+        if start == lastStart or end == lastEnd:
+            increasingRanges.pop(ind - 1)
+            ind = max(ind - 1, 1)
+            sum += (end - start)
+            continue
+    ind += 1
+
+ind = 0
+while ind < len(decreasingRanges):
+    start, end = decreasingRanges[ind]
+    if start == None or end == None or start >= end:
+        decreasingRanges.pop(ind)
+        continue
+    if ind > 0:
+        lastStart, lastEnd = decreasingRanges[ind - 1]
+        if start == lastStart or end == lastEnd:
+            decreasingRanges.pop(ind - 1)
+            ind = max(ind - 1, 1)
+            sum += (end - start)
+            continue
+    ind += 1
+
+for start, end in increasingRanges:
+    if start != None and end != None and start < end:
+        print("increasing", start, end, a[start], a[end])
+        plt.plot([start, end], [a[start], a[end]], color = 'green')
+print()
+lastStart, lastEnd = 0, 0
+for start, end in decreasingRanges:
+    if start != None and end != None and start < end:
+        print("decreasing", start, end, a[start], a[end])
+        plt.plot([start, end], [a[start], a[end]], color = 'red')
+print(sum)
+plt.plot(a)
+plt.show()

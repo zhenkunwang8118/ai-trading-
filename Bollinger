@@ -1,0 +1,32 @@
+import numpy as np
+import matplotlib.pyplot as plt
+import yfinance as yf
+
+def calculateMiddleBand(period, prices):
+    curSum = 0
+    middleBand = []
+    for i in range(period):
+        curSum += prices[i]
+        middleBand.append(curSum / (i+1))
+    for i in range(period, len(prices)):
+        curSum += (prices[i] - prices[i - period])
+        middleBand.append(curSum / period)
+    return middleBand
+
+def calculateStandardDeviations(period, prices, middle):
+    stanDev = []
+    for i in range(len(prices)):
+        sumSquares = 0
+        num = 0
+        for j in range(min(i+1,period)):
+            num += 1
+            sumSquares += (prices[i-j] - middle[i]) ** 2
+        stanDev.append((sumSquares / num) ** 0.5)
+    return stanDev
+
+def calculateBollingerBands(prices, period = 20, mult = 2):
+    middle = calculateMiddleBand(period, prices)
+    stanDev = calculateStandardDeviations(period, prices, middle)
+    lower = [m - mult * sd for m,sd in zip(middle, stanDev)]
+    upper = [m + mult * sd for m,sd in zip(middle, stanDev)]
+    return lower, upper, middle

@@ -1,0 +1,42 @@
+
+
+def calculatePriceDelta(prices):
+    priceDelta = []
+    for i in range(len(prices)-1):
+        priceDelta.append(prices[i+1] - prices[i])
+    priceDelta.append(0)
+    return priceDelta
+
+def initialAvg(period, priceDelta):
+    totalGains, totalLosses = 0, 0
+    for i in range(period):
+        delta = priceDelta[i]
+        if delta > 0:
+            totalGains += delta
+        else:
+            totalLosses -= delta
+    
+    return (totalGains / period, totalLosses/period)
+
+def calculateWeightedAverages(period, priceDelta):
+    avgGain, avgLoss = initialAvg(period, priceDelta)
+    weightedAvgGains, weightedAvgLosses = [avgGain] * (period+1), [avgLoss] * (period+1)
+    for i in range(period, len(priceDelta) - 1):
+        delta = priceDelta[i]
+        avgGain *= (1 - 1 / period)
+        avgLoss *= (1 - 1 / period)
+        if delta > 0:
+            avgGain += 1 / period * delta
+        else:
+            avgLoss -= 1 / period * delta
+        weightedAvgGains.append(avgGain)
+        weightedAvgLosses.append(avgLoss)
+    return (weightedAvgGains, weightedAvgLosses)
+
+def calculateRSI(prices, period = 14):
+    priceDelta = calculatePriceDelta(prices)
+    wAvgGains, wAvgLosses = calculateWeightedAverages(period, priceDelta)
+    rsiList = []
+    for g,l in zip(wAvgGains, wAvgLosses):
+        rsiList.append(100 * g / (g + l))
+    return wAvgGains, wAvgLosses, rsiList

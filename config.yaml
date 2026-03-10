@@ -1,0 +1,101 @@
+
+broker:
+  host: "127.0.0.1"
+  port: 7497
+  client_id: 101
+  account: ""
+  connect_timeout_sec: 10
+
+symbols:
+  - TSLA
+
+data:
+  bar_size: "5 secs"
+  duration: "2 D"
+  what_to_show: 'TRADES'
+  use_rth: true
+  seconds_bars_interface_enabled: false
+
+risk:
+  max_drawdown_pct: 0.02
+  hard_stop_price: 0.0
+
+strategy:
+  # ================= 基础设置 =================
+  base_size: 20              # 每次默认买入手数
+  max_history_bars: 500      # 计算指标时保留的历史K线数量
+  strategy_type: "4_factor"  # ✅ 策略类型: 可选 [vwap_rsi, 4_factor]
+
+  # ================= VWAP + RSI(5) 参数 =================
+  # （仅当 strategy_type = "vwap_rsi" 时生效）
+  rsi_entry_floor: 30.0      # RSI 曾经跌破的下限
+  rsi_entry_cross: 40.0      # RSI 上穿确认阈值
+  rsi_exit: 78.0             # RSI 超买退出
+  stop_vwap_pct: 0.005      # 止损: VWAP 下 0.5%
+  rr: 2.0                    # 止盈: 2R
+
+  # ================= MACD/KDJ 共振策略参数 =================
+  # （仅当 strategy_type = "4_factor" 时生效）
+  ma_fast: 5
+  ma_slow: 20
+
+  rsi_sfast: 5
+  rsi_fast: 6
+  rsi_mid: 12
+  rsi_slow: 24
+
+  bb_period: 20
+  bb_std: 2.0
+  atr_period: 14
+
+  macd_fast: 12
+  macd_slow: 26
+  macd_signal: 9
+  macd_expand_min_bars: 20     # 连续放大/加深 使用 X+1 根bars
+
+  kdj_period: 9
+  kdj_smooth_k: 3
+  kdj_smooth_d: 3
+  kdj_oversold: 20.0          # 超卖阈值
+  kdj_overbought: 80.0        # 超买阈值
+
+  adx_period: 14
+
+  # === 交易控制参数 ===
+  vol_up_ratio: 1.2           # 成交量放大比例（如 1.2 表示放量 20%）
+
+  # === 冷却与确认 ===
+  min_confirm_bars: 1         # 连续满足多少根才算有效信号
+  cooldown_bars: 2            # 成交后冷却多少根
+
+  # === 收盘强制平仓（EOD） ===
+  eod_time: "15:57"           # 美东收盘时间
+  eod_lock_minutes: 5         # 收盘前锁单时间（不再开仓）
+  eod_cooldown_after_flatten: 3  # 收盘清仓后进入冷却的 bar 数
+
+order:
+  mode: "market"
+  market:
+    tif: "DAY"
+  bracket:
+    take_profit_pct: 0.01
+    stop_loss_pct: 0.005
+    tif: "DAY"
+  limit_bracket:
+    entry_limit_pct: -0.001
+    take_profit_pct: 0.01
+    stop_loss_pct: 0.005
+    tif_entry: "DAY"
+    tif_exit: "DAY"
+
+logging:
+  level: "INFO"
+  to_file: true
+  file_path: "logs/trader.log"
+  to_console: true
+  color: true
+
+transport:
+  enable_publisher: true
+  endpoint: "http://localhost:8000/ingest"
+  to_stdout: false

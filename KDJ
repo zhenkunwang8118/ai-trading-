@@ -1,0 +1,59 @@
+
+from collections import deque
+
+def slidingWindowMax(arr, k):
+    dq = deque()
+    res = []
+    
+    for i, x in enumerate(arr):
+        while dq and arr[dq[-1]] <= x:
+            dq.pop()
+        dq.append(i)
+    
+        if dq[0] <= i - k:
+            dq.popleft()
+        
+        res.append(arr[dq[0]])
+    
+    return res
+
+def calculateRSV(period, low, high, prices):
+    swMax = slidingWindowMax(list(high), period)
+    swMin = slidingWindowMax([-x for x in low], period)
+    swMin = [-x for x in swMin]
+
+    rsvList = []
+    for minPrice, maxPrice, curPrice in zip(swMin, swMax, prices):
+        if minPrice == maxPrice:
+            rsvList.append(None)
+        else:
+            rsv = 100 * (curPrice - minPrice) / (maxPrice - minPrice)
+            rsvList.append(rsv)
+    return rsvList
+
+
+def calculateK(smoothingK, rsvList):
+    K = []
+    for rsv in rsvList:
+        if K:
+            K.append(K[-1] + (rsv - K[-1]) / smoothingK)
+        else:
+            K.append(50+(rsv-50)/smoothingK)
+    return K
+
+def calculateD(smoothingD, K):
+    D = []
+    for k in K:
+        if D:
+            D.append(D[-1] + (k-D[-1]) / smoothingD)
+        else:
+            D.append(50 + (k-50) / smoothingD)
+    return D
+
+
+def calculateKDJ(low, high, prices, period = 9, smoothingK = 3, smoothingD = 3):
+    rsv = calculateRSV(period, low, high, prices)
+    K = calculateK(smoothingK, rsv)
+    D = calculateD(smoothingD, K)
+    J = [3 * k - 2 * d for k,d in zip(K,D)]
+    return rsv, K, D, J
